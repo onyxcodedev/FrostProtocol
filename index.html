@@ -1547,7 +1547,7 @@
       score: state.score, hero: HEROES[state.selectedHero].name,
       grade: getGrade(), mode: state.bossRush ? 'RUSH' : 'CAMP'
     });
-    if (!state.bossRush && playEndCutscene()) state.screen = 'cutscene';
+    if (playEndCutscene()) state.screen = 'cutscene';
     else state.screen = 'victory';
   }
 
