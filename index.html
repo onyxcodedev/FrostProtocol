@@ -89,6 +89,7 @@
       inset: 0;
       pointer-events: none;
       z-index: 12;
+      touch-action: none;
     }
     @media (pointer: coarse) {
       #touch-controls.active-touch { display: block; }
@@ -224,13 +225,13 @@
       text-align: center;
       background: rgba(2, 6, 17, 0.90);
       color: #e2f1ff;
-      pointer-events: auto;
+      pointer-events: none;
       touch-action: manipulation;
     }
-    @media (pointer: coarse) and (orientation: portrait) {
-      #rotate-overlay { display: flex; }
+    #rotate-overlay.show {
+      display: flex;
+      pointer-events: auto;
     }
-    #rotate-overlay.dismissed { display: none !important; }
     .rotate-phone {
       width: 42px;
       height: 70px;
@@ -351,17 +352,23 @@
   }
 
   const rotateOverlay = document.getElementById('rotate-overlay');
+  let rotateDismissed = false;
+  function syncRotateOverlay() {
+    const portrait = window.innerHeight > window.innerWidth + 24;
+    const show = coarsePointer && portrait && !rotateDismissed;
+    rotateOverlay.classList.toggle('show', show);
+    if (!portrait) rotateDismissed = false;
+  }
   rotateOverlay.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    rotateOverlay.classList.add('dismissed');
+    rotateDismissed = true;
+    rotateOverlay.classList.remove('show');
     sfx.unlock();
     tryFullscreen();
   });
-  window.addEventListener('orientationchange', () => {
-    if (window.matchMedia('(orientation: landscape)').matches) {
-      rotateOverlay.classList.remove('dismissed');
-    }
-  });
+  window.addEventListener('orientationchange', syncRotateOverlay);
+  window.addEventListener('resize', syncRotateOverlay);
+  syncRotateOverlay();
 
   // =========================================================
   // HERO & STAGE METADATA
@@ -664,6 +671,7 @@
     document.querySelectorAll('.act-btn').forEach(el => el.classList.remove('active'));
     const knob = document.getElementById('stick-knob');
     if (knob) knob.style.transform = 'translate(-50%, -50%)';
+    stickJumpHeld = false;
   }
 
   function toggleAutoFire() {
@@ -879,12 +887,25 @@
     r: dpadZone.querySelector('.stick-arr[data-k="r"]')
   };
   let stickPtr = null;
+  let stickJumpHeld = false;
 
   function setStickArrows(activeKey) {
     stickArr.u.classList.toggle('on', activeKey === 'u');
     stickArr.d.classList.toggle('on', activeKey === 'd');
     stickArr.l.classList.toggle('on', activeKey === 'l');
     stickArr.r.classList.toggle('on', activeKey === 'r');
+  }
+
+  function setStickJump(wantUp) {
+    if (wantUp && !stickJumpHeld) {
+      stickJumpHeld = true;
+      keys.jumpJustPressed = true;
+      keys.jump = true;
+    } else if (!wantUp && stickJumpHeld) {
+      stickJumpHeld = false;
+      const jumpBtn = document.getElementById('btn-jump');
+      if (!jumpBtn || !jumpBtn.classList.contains('active')) keys.jump = false;
+    }
   }
 
   function syncStick(x, y) {
@@ -894,7 +915,7 @@
     const dx = x - cx;
     const dy = y - cy;
     const dist = Math.hypot(dx, dy);
-    const maxTravel = rect.width * 0.28;
+    const maxTravel = rect.width * 0.32;
     let kx = dx, ky = dy;
     if (dist > maxTravel && dist > 0) {
       kx = dx / dist * maxTravel;
@@ -902,17 +923,19 @@
     }
     stickKnob.style.transform = `translate(calc(-50% + ${kx.toFixed(1)}px), calc(-50% + ${ky.toFixed(1)}px))`;
 
-    const dead = rect.width * 0.14;
+    const dead = Math.max(12, rect.width * 0.10);
     if (dist < dead) {
       keys.left = keys.right = keys.up = keys.down = false;
+      setStickJump(false);
       setStickArrows(null);
       return;
     }
 
-    keys.left = dx < -dead * 0.55;
-    keys.right = dx > dead * 0.55;
-    keys.up = dy < -dead * 0.55;
-    keys.down = dy > dead * 0.55;
+    keys.left = dx < -dead * 0.45;
+    keys.right = dx > dead * 0.45;
+    keys.up = dy < -dead * 0.45;
+    keys.down = dy > dead * 0.45;
+    setStickJump(keys.up);
 
     const a = Math.atan2(dy, dx);
     let nearest = 'l';
@@ -926,25 +949,56 @@
     stickPtr = null;
     stickKnob.style.transform = 'translate(-50%, -50%)';
     keys.left = keys.right = keys.up = keys.down = false;
+    setStickJump(false);
     setStickArrows(null);
   }
 
-  dpadZone.addEventListener('pointerdown', (e) => {
+  function stickTouchPoint(e) {
+    if (e.targetTouches && e.targetTouches.length) return e.targetTouches[0];
+    if (e.touches && e.touches.length) return e.touches[0];
+    return null;
+  }
+
+  dpadZone.addEventListener('touchstart', (e) => {
     e.preventDefault();
     e.stopPropagation();
     sfx.unlock();
-    tryFullscreen();
+    const t = stickTouchPoint(e);
+    if (t) syncStick(t.clientX, t.clientY);
+  }, { passive: false });
+  dpadZone.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    const t = stickTouchPoint(e);
+    if (t) syncStick(t.clientX, t.clientY);
+  }, { passive: false });
+  dpadZone.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    if (!e.targetTouches || e.targetTouches.length === 0) endStick();
+  }, { passive: false });
+  dpadZone.addEventListener('touchcancel', (e) => {
+    e.preventDefault();
+    endStick();
+  }, { passive: false });
+
+  dpadZone.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') return;
+    e.preventDefault();
+    e.stopPropagation();
+    sfx.unlock();
     stickPtr = e.pointerId;
-    dpadZone.setPointerCapture(e.pointerId);
+    try { dpadZone.setPointerCapture(e.pointerId); } catch {}
     syncStick(e.clientX, e.clientY);
   });
   dpadZone.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
     if (stickPtr === e.pointerId) syncStick(e.clientX, e.clientY);
   });
   dpadZone.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'touch') return;
     if (stickPtr === e.pointerId) endStick();
   });
   dpadZone.addEventListener('pointercancel', (e) => {
+    if (e.pointerType === 'touch') return;
     if (stickPtr === e.pointerId) endStick();
   });
 
