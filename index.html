@@ -54,18 +54,27 @@
       }
       #game-wrapper {
         position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        aspect-ratio: auto;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      #game-wrapper::after { border-radius: 0; }
+    }
+    @media (pointer: coarse) and (orientation: portrait) {
+      #game-wrapper {
+        inset: auto;
         left: 50%;
         top: 50%;
         transform: translate(-50%, -50%);
         width: min(100vw, calc(100dvh * 16 / 9));
         height: min(100dvh, calc(100vw * 9 / 16));
-        max-width: none;
-        max-height: none;
         aspect-ratio: 16 / 9;
-        border-radius: 0;
-        box-shadow: none;
       }
-      #game-wrapper::after { border-radius: 0; }
     }
     #game-wrapper::after {
       content: '';
