@@ -54,12 +54,14 @@
       }
       #game-wrapper {
         position: fixed;
-        inset: 0;
-        width: 100%;
-        height: 100dvh;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: min(100vw, calc(100dvh * 16 / 9));
+        height: min(100dvh, calc(100vw * 9 / 16));
         max-width: none;
         max-height: none;
-        aspect-ratio: auto;
+        aspect-ratio: 16 / 9;
         border-radius: 0;
         box-shadow: none;
       }
@@ -107,7 +109,10 @@
       border: 1.5px solid rgba(186, 230, 253, 0.28);
       box-shadow: none;
       user-select: none;
+      opacity: 0.3;
+      transition: opacity 0.16s ease;
     }
+    .touch-pad.in-use { opacity: 1; }
     .stick-arr {
       position: absolute;
       width: 28%;
@@ -145,17 +150,25 @@
 
     .action-pad {
       position: absolute;
-      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
       right: calc(12px + env(safe-area-inset-right, 0px));
       display: flex;
-      gap: 10px;
+      align-items: flex-end;
+      gap: 8px;
       pointer-events: auto;
       touch-action: none;
     }
+    .act-cluster {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
     .auto-toggle {
       position: absolute;
-      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(118px + env(safe-area-inset-bottom, 0px));
       right: calc(14px + env(safe-area-inset-right, 0px));
+      opacity: 0.3;
+      transition: opacity 0.16s ease;
       padding: 6px 14px;
       border-radius: 999px;
       border: 1.5px solid rgba(125, 211, 252, 0.35);
@@ -169,32 +182,37 @@
       touch-action: none;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
     }
-    .auto-toggle.on {
+    .auto-toggle.on,
+    .auto-toggle:active {
+      opacity: 1;
       border-color: #4ade80;
       background: linear-gradient(135deg, rgba(21, 128, 61, 0.88), rgba(22, 163, 74, 0.78));
       color: #ffffff;
       box-shadow: 0 0 16px rgba(74, 222, 128, 0.5);
     }
     .act-btn {
-      width: 54px;
-      height: 54px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       border: 1.5px solid rgba(251, 191, 36, 0.45);
       background: radial-gradient(circle at 30% 30%, rgba(217, 119, 6, 0.32), rgba(120, 53, 15, 0.28));
       color: rgba(254, 243, 199, 0.88);
       font-family: 'Rajdhani', sans-serif;
       font-weight: 800;
-      font-size: 11px;
+      font-size: 10px;
       letter-spacing: 0.06em;
       display: flex;
       align-items: center;
       justify-content: center;
       touch-action: none;
       box-shadow: none;
-      transition: transform 0.06s ease, filter 0.06s ease, opacity 0.12s ease, border-color 0.12s ease;
-      opacity: 0.72;
+      transition: transform 0.06s ease, filter 0.06s ease, opacity 0.16s ease, border-color 0.12s ease;
+      opacity: 0.3;
     }
     .act-btn.shoot {
+      width: 58px;
+      height: 58px;
+      font-size: 12px;
       border-color: rgba(248, 113, 113, 0.48);
       background: radial-gradient(circle at 30% 30%, rgba(220, 38, 38, 0.34), rgba(127, 29, 29, 0.28));
     }
@@ -206,12 +224,39 @@
       border-color: rgba(192, 132, 252, 0.5);
       background: radial-gradient(circle at 30% 30%, rgba(147, 51, 234, 0.34), rgba(88, 28, 135, 0.28));
     }
+    .act-btn.jump {
+      width: 74px;
+      height: 74px;
+      font-size: 14px;
+      border-color: rgba(250, 204, 21, 0.55);
+    }
     .act-btn.active {
-      transform: scale(0.9);
+      transform: scale(0.94);
       filter: brightness(1.38);
       opacity: 1;
       box-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
     }
+    #touch-hint {
+      position: absolute;
+      left: 50%;
+      top: 18%;
+      transform: translateX(-50%);
+      z-index: 13;
+      pointer-events: none;
+      opacity: 0;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(4, 10, 22, 0.62);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      color: #e0f2fe;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      transition: opacity 0.35s ease;
+    }
+    #touch-hint.show { opacity: 1; }
     #rotate-overlay {
       display: none;
       position: fixed;
@@ -298,11 +343,14 @@
       </div>
       <div class="auto-toggle" id="btn-auto">AUTO: OFF</div>
       <div class="action-pad">
-        <div class="act-btn sakti" id="btn-sakti">SAKTI</div>
-        <div class="act-btn slash" id="btn-slash">KERIS</div>
+        <div class="act-cluster">
+          <div class="act-btn sakti" id="btn-sakti">SAKTI</div>
+          <div class="act-btn slash" id="btn-slash">KERIS</div>
+        </div>
         <div class="act-btn shoot" id="btn-shoot">FIRE</div>
-        <div class="act-btn" id="btn-jump">JUMP</div>
+        <div class="act-btn jump" id="btn-jump">JUMP</div>
       </div>
+      <div id="touch-hint">stick to move · JUMP · FIRE</div>
     </div>
   </div>
   <div id="rotate-overlay" aria-live="polite">
@@ -349,6 +397,15 @@
       return;
     }
     Promise.resolve(req.call(el)).then(() => tryLandscapeLock()).catch(() => tryLandscapeLock());
+  }
+
+  const touchHintEl = document.getElementById('touch-hint');
+  let touchHintTimer = 0;
+  function showTouchHint() {
+    if (!coarsePointer || !touchHintEl) return;
+    touchHintEl.classList.add('show');
+    clearTimeout(touchHintTimer);
+    touchHintTimer = setTimeout(() => touchHintEl.classList.remove('show'), 3000);
   }
 
   const rotateOverlay = document.getElementById('rotate-overlay');
@@ -476,6 +533,16 @@
     }
   };
 
+  let lastHapticAt = 0;
+  function haptic(kind) {
+    if (typeof navigator === 'undefined' || !navigator.vibrate) return;
+    const now = performance.now();
+    if (now - lastHapticAt < 45) return;
+    if (kind === 'jump') { lastHapticAt = now; navigator.vibrate(12); }
+    else if (kind === 'hit' || kind === 'hurt') { lastHapticAt = now; navigator.vibrate(16); }
+    else if (kind === 'powerup') { lastHapticAt = now; navigator.vibrate([10, 40, 18]); }
+  }
+
   // =========================================================
   // MULTI-TRACK WEB AUDIO + LIVE BLIZZARD WIND SYNTH
   // =========================================================
@@ -555,6 +622,7 @@
       src.start(now); src.stop(now + dur);
     }
     play(kind) {
+      haptic(kind);
       if (kind === 'shoot')   this.tone(780, 0.075, 'square', 0.055, 190);
       if (kind === 'spread')  this.tone(540, 0.1, 'sawtooth', 0.065, 140);
       if (kind === 'laser')   this.tone(1420, 0.12, 'triangle', 0.075, 340);
@@ -671,6 +739,8 @@
     document.querySelectorAll('.act-btn').forEach(el => el.classList.remove('active'));
     const knob = document.getElementById('stick-knob');
     if (knob) knob.style.transform = 'translate(-50%, -50%)';
+    const pad = document.getElementById('dpad-zone');
+    if (pad) pad.classList.remove('in-use');
   }
 
   function toggleAutoFire() {
@@ -931,6 +1001,7 @@
 
   function endStick() {
     stickPtr = null;
+    dpadZone.classList.remove('in-use');
     stickKnob.style.transform = 'translate(-50%, -50%)';
     keys.left = keys.right = keys.up = keys.down = false;
     setStickArrows(null);
@@ -946,6 +1017,7 @@
     e.preventDefault();
     e.stopPropagation();
     sfx.unlock();
+    dpadZone.classList.add('in-use');
     const t = stickTouchPoint(e);
     if (t) syncStick(t.clientX, t.clientY);
   }, { passive: false });
@@ -969,6 +1041,7 @@
     e.stopPropagation();
     sfx.unlock();
     stickPtr = e.pointerId;
+    dpadZone.classList.add('in-use');
     try { dpadZone.setPointerCapture(e.pointerId); } catch {}
     syncStick(e.clientX, e.clientY);
   });
@@ -1313,6 +1386,7 @@
     state.screen = 'playing';
     GPX.score(0);
     sfx.play('powerup');
+    showTouchHint();
   }
 
   function nextStage() {
@@ -1322,6 +1396,7 @@
       player = createPlayer(true);
       state.screen = 'playing';
       sfx.play('powerup');
+      showTouchHint();
     } else finishVictory();
   }
 
@@ -4212,6 +4287,7 @@
 
   // In-game control hint bar (fades out after a few seconds at the start of a run)
   function drawOnboardingBar() {
+    if (coarsePointer) return;
     if (state.screen !== 'playing' || state.onboardingTimer <= 0 || state.stageBannerTimer > 0 || state.bossWarningTimer > 0) return;
     const items = coarsePointer
       ? [['D-PAD', 'MOVE / AIM'], ['FIRE', 'SHOOT'], ['JUMP', 'JUMP'], ['KERIS', 'SLASH'], ['SAKTI', 'ULT']]
