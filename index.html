@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Frost Protocol" />
-  <title>Frost Protocol: Tanah Melayu — Remastered v4</title>
+  <title>Frost Protocol: Tanah Melayu</title>
   <meta name="description" content="Frost Protocol: Tanah Melayu — a frozen silat run-and-gun. Choose Hang Tuah, Puteri Ledang or Badang and shatter Raja Beku's frost gates." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23020611'/%3E%3Cpath d='M16 4l2.2 6.4 6.8.2-5.4 4.1 2 6.5L16 17.6 8.4 21.2l2-6.5L5 10.6l6.8-.2z' fill='%2338bdf8'/%3E%3Cpath d='M15.2 18.2l1.6 8.4-1.6.6-1.6-.6z' fill='%23facc15'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -953,18 +953,18 @@
       const CARD_W = 232, CARD_H = 232, CARD_Y = 150, CARD_X0 = 116, CARD_STEP = 248;
       for (let i = 0; i < 3; i++) {
         const cx = CARD_X0 + i * CARD_STEP;
-        if (mx >= cx && mx <= cx + CARD_W && my >= CARD_Y - 8 && my <= CARD_Y + CARD_H + 8) {
+        if (mx >= cx && mx <= cx + CARD_W && my >= CARD_Y + TITLE_DY - 8 && my <= CARD_Y + TITLE_DY + CARD_H + 8) {
           state.selectedHero = i;
           sfx.play('hit');
           return;
         }
       }
-      if (my >= 398 && my <= 428) {
+      if (my >= 398 + TITLE_DY && my <= 428 + TITLE_DY) {
         if (mx >= 153 && mx <= 363) { state.hardMode = !state.hardMode; sfx.play('hit'); return; }
         if (mx >= 375 && mx <= 585) { state.bossRush = !state.bossRush; sfx.play('hit'); return; }
         if (mx >= 597 && mx <= 807) { sfx.previewTrack = (sfx.previewTrack + 1) % 5; sfx.play('hit'); return; }
       }
-      if (mx >= W / 2 - 150 && mx <= W / 2 + 150 && my >= 446 && my <= 486) {
+      if (mx >= W / 2 - 150 && mx <= W / 2 + 150 && my >= 446 + TITLE_DY && my <= 486 + TITLE_DY) {
         startCampaign();
       }
       return;
@@ -1192,6 +1192,7 @@
   function buildStage(stageNum) {
     state.stage = stageNum;
     GPX.level(stageNum);
+    if (stageNum >= 2) preloadEndVideo();
     state.camX = 0; state.bossActive = false; state.bossWarningTimer = 0;
     state.stageBannerTimer = 2.6; state.windTimer = 5; state.windActive = 0; state.stageClearDelay = 0;
     state.wauAlertTimer = 0; state.enrageFlash = 0;
@@ -1456,6 +1457,85 @@
     sfx.play('boom');
   }
 
+  // ---- TITLE LOGO + END CUTSCENE (video) ----
+  const TITLE_DY = 24; // vertical offset that centres the title block (logo to deploy button)
+  const logoImg = new Image(); let logoOK = false;
+  logoImg.onload = () => { logoOK = true; }; logoImg.src = 'logo_title.png';
+  const endCut = { el: null, wrap: null, active: false, failed: false, watchdog: 0, t0: 0 };
+
+  function preloadEndVideo() {
+    if (endCut.el || endCut.failed) return;
+    try {
+      const v = document.createElement('video');
+      v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+      v.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;display:block;';
+      v.addEventListener('error', () => { endCut.failed = true; });
+      v.src = 'end_scene.mp4'; v.load();
+      endCut.el = v;
+    } catch (e) { endCut.failed = true; }
+  }
+
+  function endCutFinish() {
+    if (!endCut.active) return;
+    endCut.active = false; clearTimeout(endCut.watchdog);
+    try { endCut.el.pause(); } catch (e) {}
+    const w = endCut.wrap;
+    if (w) { w.style.opacity = '0'; setTimeout(() => { try { w.remove(); } catch (e) {} }, 450); }
+    state.screen = 'victory';
+    resetKeys();
+    sfx.unlock();
+  }
+
+  function playEndCutscene() {
+    const v = endCut.el;
+    if (!v || endCut.failed || v.readyState < 2) return false;
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;z-index:99999;background:#000;opacity:0;transition:opacity .5s;cursor:pointer;overflow:hidden;';
+    const hint = document.createElement('div');
+    hint.textContent = 'Click or press Enter to skip';
+    hint.style.cssText = 'position:absolute;right:14px;bottom:12px;color:#e0f2fe;font:700 13px sans-serif;letter-spacing:.5px;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .6s;pointer-events:none;';
+    wrap.appendChild(v); wrap.appendChild(hint);
+    document.body.appendChild(wrap);
+    endCut.wrap = wrap; endCut.active = true; endCut.t0 = performance.now();
+    const place = () => {
+      const r = canvas.getBoundingClientRect();
+      wrap.style.left = r.left + 'px'; wrap.style.top = r.top + 'px'; wrap.style.width = r.width + 'px'; wrap.style.height = r.height + 'px';
+    };
+    place();
+    const tick = () => { if (!endCut.active) return; place(); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    wrap.addEventListener('click', () => { if (performance.now() - endCut.t0 > 800) endCutFinish(); });
+    sfx.suspend();
+    try { v.currentTime = 0; } catch (e) {}
+    v.muted = sfx.bgmMuted && sfx.sfxMuted; v.volume = 0.9;
+    v.onended = endCutFinish;
+    const p = v.play();
+    if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(endCutFinish); });
+    endCut.watchdog = setTimeout(() => { if (v.currentTime < 0.2) endCutFinish(); }, 4000);
+    requestAnimationFrame(() => { wrap.style.opacity = '1'; hint.style.opacity = '0.9'; });
+    return true;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (!endCut.active) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat && performance.now() - endCut.t0 > 1200 && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) endCutFinish();
+  }, true);
+  window.addEventListener('keyup', (e) => { if (endCut.active) e.stopImmediatePropagation(); }, true);
+  document.addEventListener('visibilitychange', () => {
+    if (!endCut.active || !endCut.el) return;
+    if (document.hidden) endCut.el.pause(); else endCut.el.play().catch(() => {});
+  });
+  // Console helper to preview the cutscene without beating the game: __frostEndTest()
+  window.__frostEndTest = () => {
+    preloadEndVideo();
+    const go = () => {
+      if (endCut.el && endCut.el.readyState >= 2) { state.screen = 'cutscene'; if (!playEndCutscene()) state.screen = 'victory'; }
+      else if (!endCut.failed) setTimeout(go, 300);
+    };
+    go();
+  };
+
   function finishVictory() {
     resetKeys();
     if (state.bossRush) {
@@ -1469,7 +1549,8 @@
       score: state.score, hero: HEROES[state.selectedHero].name,
       grade: getGrade(), mode: state.bossRush ? 'RUSH' : 'CAMP'
     });
-    state.screen = 'victory';
+    if (!state.bossRush && playEndCutscene()) state.screen = 'cutscene';
+    else state.screen = 'victory';
   }
 
   function requestContinue() {
@@ -1497,6 +1578,7 @@
   }
 
   function pauseGame() {
+    if (endCut.active && endCut.el) { try { endCut.el.pause(); } catch (e) {} }
     if (state.screen === 'playing') {
       resetKeys();
       state.screen = 'paused';
@@ -1504,6 +1586,7 @@
     }
   }
   function resumeGame() {
+    if (endCut.active && endCut.el) { endCut.el.play().catch(() => {}); }
     if (state.screen === 'paused') {
       state.screen = 'playing';
       sfx.unlock();
@@ -4004,7 +4087,7 @@
 
     // ---- Top bar: info pill (left) + Controls button (right) ----
     const padTag = gp.connected ? '  •  🎮 PAD READY' : '';
-    const metaTxt = `XSOLLA GAME JAM  •  2.5D HD  •  BEST: ${String(state.highScore).padStart(6, '0')}${padTag}`;
+    const metaTxt = `XSOLLA GAME JAM  •  BRICK EDITION  •  BEST: ${String(state.highScore).padStart(6, '0')}${padTag}`;
     ctx.font = '800 11px "JetBrains Mono", monospace';
     const metaW = Math.ceil(ctx.measureText(metaTxt).width) + 28;
     drawGlassPanel(24, 12, metaW, 26, 13, 'rgba(7, 19, 36, 0.8)', 'rgba(7, 19, 36, 0.8)', 'rgba(125, 211, 252, 0.38)');
@@ -4022,6 +4105,15 @@
     ctx.fillStyle = '#f8fafc'; ctx.font = '800 11px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
     ctx.fillText('⌨ CONTROLS [V]', W - 87, 29);
 
+    ctx.save(); ctx.translate(0, TITLE_DY);
+    // ---- Logo ----
+    if (logoOK) {
+      const lw = 304, lh = lw * logoImg.naturalHeight / logoImg.naturalWidth;
+      ctx.save();
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.55)'; ctx.shadowBlur = 24;
+      ctx.drawImage(logoImg, W / 2 - lw / 2, Math.sin(state.time * 1.2) * 2, lw, lh);
+      ctx.restore();
+    } else {
     // ---- Logo ----
     ctx.save();
     const titleG = ctx.createLinearGradient(0, 46, 0, 90);
@@ -4043,6 +4135,7 @@
     ctx.stroke();
     ctx.fillStyle = '#facc15'; ctx.font = '900 18px "Cinzel", Georgia, serif'; ctx.textAlign = 'center';
     ctx.fillText('TANAH MELAYU', W / 2, 117);
+    }
 
     // ---- Hero cards (hitboxes: x = 116 + i*248, w=232, y=150..382) ----
     const CARD_W = 232, CARD_H = 232, CARD_Y = 150, CARD_X0 = 116, CARD_STEP = 248;
@@ -4051,7 +4144,7 @@
       const h = HEROES[i];
       const cx = CARD_X0 + i * CARD_STEP;
       const sel = state.selectedHero === i;
-      const hov = inRect(uiMouse.x, uiMouse.y, cx, CARD_Y, CARD_W, CARD_H);
+      const hov = inRect(uiMouse.x, uiMouse.y - TITLE_DY, cx, CARD_Y, CARD_W, CARD_H);
       const cy = CARD_Y + (sel ? -4 : hov ? -2 : 0);
       const mid = cx + CARD_W / 2;
 
@@ -4102,7 +4195,7 @@
       { x: 597, fill: null, b: 'rgba(192, 132, 252, 0.55)', txt: `♪ BGM [T]: ${TRACK_NAMES[sfx.previewTrack]}` }
     ];
     for (const o of opts) {
-      const hov = inRect(uiMouse.x, uiMouse.y, o.x, 398, 210, 30);
+      const hov = inRect(uiMouse.x, uiMouse.y - TITLE_DY, o.x, 398, 210, 30);
       drawGlassPanel(
         o.x, 398, 210, 30, 9,
         o.fill || (hov ? 'rgba(30, 58, 95, 0.9)' : 'rgba(15, 35, 60, 0.8)'),
@@ -4114,7 +4207,7 @@
     }
 
     // ---- Deploy button (static, v1 style) ----
-    const dHov = inRect(uiMouse.x, uiMouse.y, W / 2 - 150, 446, 300, 40);
+    const dHov = inRect(uiMouse.x, uiMouse.y - TITLE_DY, W / 2 - 150, 446, 300, 40);
     drawGlassPanel(
       W / 2 - 150, 446, 300, 40, 13,
       dHov ? 'rgba(2, 150, 215, 0.98)' : 'rgba(2, 132, 199, 0.95)',
@@ -4124,16 +4217,18 @@
     ctx.fillStyle = '#ffffff'; ctx.font = '900 15px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
     ctx.fillText(state.bossRush ? '⚡ START BOSS RUSH' : '▶ DEPLOY MISSION', W / 2, 471);
 
+    ctx.restore();
+
     // ---- Status line ----
     if (state.konamiUnlocked) {
       ctx.fillStyle = '#4ade80'; ctx.font = '800 11px "JetBrains Mono", monospace';
-      ctx.fillText('★ 1987 KONAMI CODE ACTIVE: 30 LIVES UNLOCKED! ★', W / 2, 512);
+      ctx.fillText('★ 1987 KONAMI CODE ACTIVE: 30 LIVES UNLOCKED! ★', W / 2, 528);
     } else if (state.bossRush && state.bestRushTime > 0) {
       ctx.fillStyle = '#fde047'; ctx.font = '800 11px "JetBrains Mono", monospace';
-      ctx.fillText(`⚡ BOSS RUSH BEST TIME: ${fmtTime(state.bestRushTime)} ⚡`, W / 2, 512);
+      ctx.fillText(`⚡ BOSS RUSH BEST TIME: ${fmtTime(state.bestRushTime)} ⚡`, W / 2, 528);
     } else if (state.autoFire) {
       ctx.fillStyle = '#4ade80'; ctx.font = '800 11px "JetBrains Mono", monospace';
-      ctx.fillText('AUTO-FIRE ENABLED [F]', W / 2, 512);
+      ctx.fillText('AUTO-FIRE ENABLED [F]', W / 2, 528);
     }
 
     if (state.konamiBanner > 0) {
