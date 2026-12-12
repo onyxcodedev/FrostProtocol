@@ -913,7 +913,6 @@
         if (code === 'Digit3') { state.selectedHero = 2; sfx.play('hit'); }
         if (code === 'KeyH') { state.hardMode = !state.hardMode; sfx.play('hit'); }
         if (code === 'KeyB') { state.bossRush = !state.bossRush; sfx.play('hit'); }
-        if (code === 'KeyT') { sfx.previewTrack = (sfx.previewTrack + 1) % 5; sfx.play('hit'); }
         if (code === 'ArrowLeft' || code === 'KeyA') { state.selectedHero = (state.selectedHero + 2) % 3; sfx.play('hit'); }
         if (code === 'ArrowRight' || code === 'KeyD') { state.selectedHero = (state.selectedHero + 1) % 3; sfx.play('hit'); }
         if (code === 'Enter' || code === 'Space') startCampaign();
@@ -950,7 +949,7 @@
 
     if (state.screen === 'title') {
       if (mx >= W - 150 && mx <= W - 24 && my >= 12 && my <= 38) { state.showControls = true; sfx.play('hit'); return; }
-      const CARD_W = 232, CARD_H = 232, CARD_Y = 150, CARD_X0 = 116, CARD_STEP = 248;
+      const CARD_W = 232, CARD_H = 190, CARD_Y = 192, CARD_X0 = 116, CARD_STEP = 248;
       for (let i = 0; i < 3; i++) {
         const cx = CARD_X0 + i * CARD_STEP;
         if (mx >= cx && mx <= cx + CARD_W && my >= CARD_Y + TITLE_DY - 8 && my <= CARD_Y + TITLE_DY + CARD_H + 8) {
@@ -960,9 +959,8 @@
         }
       }
       if (my >= 398 + TITLE_DY && my <= 428 + TITLE_DY) {
-        if (mx >= 153 && mx <= 363) { state.hardMode = !state.hardMode; sfx.play('hit'); return; }
-        if (mx >= 375 && mx <= 585) { state.bossRush = !state.bossRush; sfx.play('hit'); return; }
-        if (mx >= 597 && mx <= 807) { sfx.previewTrack = (sfx.previewTrack + 1) % 5; sfx.play('hit'); return; }
+        if (mx >= 264 && mx <= 474) { state.hardMode = !state.hardMode; sfx.play('hit'); return; }
+        if (mx >= 486 && mx <= 696) { state.bossRush = !state.bossRush; sfx.play('hit'); return; }
       }
       if (mx >= W / 2 - 150 && mx <= W / 2 + 150 && my >= 446 + TITLE_DY && my <= 486 + TITLE_DY) {
         startCampaign();
@@ -4087,7 +4085,7 @@
 
     // ---- Top bar: info pill (left) + Controls button (right) ----
     const padTag = gp.connected ? '  •  🎮 PAD READY' : '';
-    const metaTxt = `XSOLLA GAME JAM  •  BRICK EDITION  •  BEST: ${String(state.highScore).padStart(6, '0')}${padTag}`;
+    const metaTxt = `1987 SECRET READY  •  BRICK EDITION  •  BEST: ${String(state.highScore).padStart(6, '0')}${padTag}`;
     ctx.font = '800 11px "JetBrains Mono", monospace';
     const metaW = Math.ceil(ctx.measureText(metaTxt).width) + 28;
     drawGlassPanel(24, 12, metaW, 26, 13, 'rgba(7, 19, 36, 0.8)', 'rgba(7, 19, 36, 0.8)', 'rgba(125, 211, 252, 0.38)');
@@ -4111,7 +4109,7 @@
       const lw = 304, lh = lw * logoImg.naturalHeight / logoImg.naturalWidth;
       ctx.save();
       ctx.shadowColor = 'rgba(56, 189, 248, 0.55)'; ctx.shadowBlur = 24;
-      ctx.drawImage(logoImg, W / 2 - lw / 2, Math.sin(state.time * 1.2) * 2, lw, lh);
+      ctx.drawImage(logoImg, W / 2 - lw / 2, 18 + Math.sin(state.time * 1.2) * 2, lw, lh);
       ctx.restore();
     } else {
     // ---- Logo ----
@@ -4137,9 +4135,26 @@
     ctx.fillText('TANAH MELAYU', W / 2, 117);
     }
 
-    // ---- Hero cards (hitboxes: x = 116 + i*248, w=232, y=150..382) ----
-    const CARD_W = 232, CARD_H = 232, CARD_Y = 150, CARD_X0 = 116, CARD_STEP = 248;
-    const statDefs = [['HP', 'hp', '#e5646f'], ['SPD', 'spd', '#4aa8d8'], ['DMG', 'dmg', '#e2b93b']];
+    // ---- Hero cards v3 (hitboxes: x = 116 + i*248, w=232, y=192..382) ----
+    const CARD_W = 232, CARD_H = 190, CARD_Y = 192, CARD_X0 = 116, CARD_STEP = 248;
+    const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+    // Tiny stat icons drawn on canvas (heart / bolt / blade)
+    const statIcon = (kind, x, y, col) => {
+      ctx.fillStyle = col; ctx.beginPath();
+      if (kind === 'hp') {
+        ctx.moveTo(x + 6, y + 11); ctx.bezierCurveTo(x - 3, y + 5, x + 1, y - 1, x + 6, y + 3);
+        ctx.bezierCurveTo(x + 11, y - 1, x + 15, y + 5, x + 6, y + 11);
+      } else if (kind === 'spd') {
+        ctx.moveTo(x + 8, y); ctx.lineTo(x + 2, y + 7); ctx.lineTo(x + 6, y + 7);
+        ctx.lineTo(x + 4, y + 12); ctx.lineTo(x + 11, y + 5); ctx.lineTo(x + 7, y + 5); ctx.closePath();
+      } else {
+        ctx.moveTo(x + 11, y); ctx.lineTo(x + 12, y + 1); ctx.lineTo(x + 5, y + 8); ctx.lineTo(x + 4, y + 7); ctx.closePath();
+        ctx.fill(); ctx.beginPath();
+        ctx.fillRect(x + 2, y + 7, 5, 2); ctx.fillRect(x + 1, y + 9, 3, 3);
+      }
+      ctx.fill();
+    };
+    const statDefs = [['hp', '#f87171'], ['spd', '#38bdf8'], ['dmg', '#facc15']];
     for (let i = 0; i < 3; i++) {
       const h = HEROES[i];
       const cx = CARD_X0 + i * CARD_STEP;
@@ -4147,52 +4162,83 @@
       const hov = inRect(uiMouse.x, uiMouse.y - TITLE_DY, cx, CARD_Y, CARD_W, CARD_H);
       const cy = CARD_Y + (sel ? -4 : hov ? -2 : 0);
       const mid = cx + CARD_W / 2;
+      const dim = !sel && !hov;
 
-      drawGlassPanel(
-        cx, cy, CARD_W, CARD_H, 14,
-        sel ? 'rgba(14, 116, 144, 0.55)' : hov ? 'rgba(22, 48, 82, 0.84)' : 'rgba(11, 22, 42, 0.82)',
-        sel ? 'rgba(7, 36, 62, 0.92)' : 'rgba(4, 10, 22, 0.9)',
-        sel ? '#facc15' : hov ? '#7dd3fc' : 'rgba(125, 211, 252, 0.3)',
-        sel ? 'rgba(250, 204, 21, 0.22)' : null
-      );
+      // Card body tinted with the hero's colour
+      ctx.save();
+      if (sel) { ctx.shadowColor = hexA(h.accent, 0.55); ctx.shadowBlur = 26; }
+      rrPath(cx, cy, CARD_W, CARD_H, 14);
+      const bg = ctx.createLinearGradient(0, cy, 0, cy + CARD_H);
+      bg.addColorStop(0, hexA(h.color, sel ? 0.8 : hov ? 0.45 : 0.28));
+      bg.addColorStop(0.6, 'rgba(6, 14, 30, 0.92)');
+      bg.addColorStop(1, 'rgba(3, 8, 20, 0.96)');
+      ctx.fillStyle = bg; ctx.fill();
+      ctx.restore();
 
-      // Character (v3 art) on a soft ground shadow
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
-      ctx.beginPath(); ctx.ellipse(mid, cy + 94, 30, 5, 0, 0, Math.PI * 2); ctx.fill();
-      const bob = sel ? Math.sin(state.time * 3) * 1.5 : 0;
-      drawHeroSprite(h, mid, cy + 24 + bob, 1, sel ? Math.sin(state.time * 6.5) * 3 : 0, 1, 0, 1.5);
+      // Inner art, clipped to the card
+      ctx.save(); rrPath(cx, cy, CARD_W, CARD_H, 14); ctx.clip();
+      const glow = ctx.createRadialGradient(mid, cy + 72, 4, mid, cy + 72, 90);
+      glow.addColorStop(0, hexA(h.accent, sel ? 0.45 : 0.2));
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow; ctx.fillRect(cx, cy, CARD_W, 130);
+      ctx.strokeStyle = hexA(h.scarf, sel ? 0.10 : 0.05); ctx.lineWidth = 8;
+      for (let s = 0; s < 4; s++) {
+        const o = ((state.time * (sel ? 40 : 0)) + s * 70) % 280 - 40;
+        ctx.beginPath(); ctx.moveTo(cx + o, cy + 126); ctx.lineTo(cx + o + 76, cy); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.font = '900 72px "Cinzel", serif'; ctx.textAlign = 'right';
+      ctx.fillText(`0${i + 1}`, cx + CARD_W - 8, cy + 72);
+      ctx.restore();
+
+      // Border
+      rrPath(cx, cy, CARD_W, CARD_H, 14);
+      ctx.lineWidth = sel ? 2 : 1;
+      ctx.strokeStyle = sel ? h.accent : hov ? '#7dd3fc' : 'rgba(125, 211, 252, 0.25)';
+      ctx.stroke();
+      if (sel) drawCornerTicks(cx, cy, CARD_W, CARD_H, 10, h.accent);
+
+      // Class chip (top-left)
+      ctx.font = '800 10px "JetBrains Mono", monospace';
+      const chipW = ctx.measureText(h.code).width + 16;
+      rrPath(cx + 10, cy + 10, chipW, 18, 9); ctx.fillStyle = hexA(h.color, 0.9); ctx.fill();
+      ctx.strokeStyle = hexA(h.accent, 0.8); ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = h.accent; ctx.textAlign = 'left';
+      ctx.fillText(h.code, cx + 18, cy + 23);
+
+      // Ground shadow + big hero
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+      ctx.beginPath(); ctx.ellipse(mid, cy + 118, 42, 6, 0, 0, Math.PI * 2); ctx.fill();
+      const bob = sel ? Math.sin(state.time * 3) * 2 : 0;
+      ctx.save(); if (dim) ctx.globalAlpha = 0.7;
+      drawHeroSprite(h, mid - 6, cy + 16 + bob, 1, sel ? Math.sin(state.time * 6.5) * 3 : 0, 1, 0, 2.2);
+      ctx.restore();
 
       // Name + perk
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#facc15'; ctx.font = '800 14px "JetBrains Mono", monospace';
-      ctx.fillText(`${i + 1}. ${h.name}`, mid, cy + 122);
-      ctx.fillStyle = '#cbd5e1'; ctx.font = '600 13px "Rajdhani", sans-serif';
-      ctx.fillText(h.perk, mid, cy + 142);
+      ctx.fillStyle = sel ? '#ffffff' : '#e2e8f0'; ctx.font = '900 16px "Cinzel", serif';
+      ctx.fillText(h.name, mid, cy + 140);
+      ctx.fillStyle = sel ? h.accent : '#94a3b8'; ctx.font = '700 11px "Rajdhani", sans-serif';
+      ctx.fillText(h.perk.toUpperCase(), mid, cy + 155);
 
-      // Compact stat bars
-      ctx.font = '800 10px "JetBrains Mono", monospace';
-      statDefs.forEach(([lbl, key, col], r) => {
-        const y = cy + 162 + r * 17;
+      // Stats: one row — icon + 5 brick pips each
+      const groupW = 70, gx0 = mid - groupW * 1.5;
+      statDefs.forEach(([key, col], c) => {
         const val = h.stats[key];
-        ctx.textAlign = 'left'; ctx.fillStyle = '#94a3b8';
-        ctx.fillText(lbl, cx + 22, y + 6);
-        rrPath(cx + 58, y, 120, 6, 3); ctx.fillStyle = 'rgba(30, 41, 59, 0.9)'; ctx.fill();
-        rrPath(cx + 58, y, 120 * (val / 5), 6, 3); ctx.fillStyle = col; ctx.fill();
-        ctx.textAlign = 'right'; ctx.fillStyle = '#cbd5e1';
-        ctx.fillText(`${val}/5`, cx + CARD_W - 22, y + 6);
+        const x0 = gx0 + c * groupW + 2, y0 = cy + 166;
+        statIcon(key, x0, y0, col);
+        for (let p = 0; p < 5; p++) {
+          const px = x0 + 17 + p * 9.5;
+          ctx.fillStyle = p < val ? col : 'rgba(30, 41, 59, 0.95)';
+          ctx.fillRect(px, y0 + 1, 8, 10);
+          if (p < val) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px, y0 + 1, 8, 2); }
+        }
       });
-
-      // Select tag (v1 style)
-      ctx.textAlign = 'center'; ctx.font = '800 10px "JetBrains Mono", monospace';
-      ctx.fillStyle = sel ? '#4ade80' : '#64748b';
-      ctx.fillText(sel ? '★ SELECTED ★' : 'CLICK TO SELECT', mid, cy + CARD_H - 12);
     }
 
-    // ---- Mode row (hitboxes: y=398..428, x=153 / 375 / 597, w=210) ----
+    // ---- Mode row (hitboxes: y=398..428, x=264 / 486, w=210) ----
     const opts = [
-      { x: 153, fill: state.hardMode ? 'rgba(153, 27, 27, 0.8)' : null, b: state.hardMode ? '#f87171' : 'rgba(125, 211, 252, 0.4)', txt: `MODE [H]: ${state.hardMode ? 'HARD (1.5×)' : 'NORMAL'}` },
-      { x: 375, fill: state.bossRush ? 'rgba(146, 64, 14, 0.82)' : null, b: state.bossRush ? '#facc15' : 'rgba(125, 211, 252, 0.4)', txt: `PLAY [B]: ${state.bossRush ? 'BOSS RUSH ⚡' : 'CAMPAIGN'}` },
-      { x: 597, fill: null, b: 'rgba(192, 132, 252, 0.55)', txt: `♪ BGM [T]: ${TRACK_NAMES[sfx.previewTrack]}` }
+      { x: 264, fill: state.hardMode ? 'rgba(153, 27, 27, 0.8)' : null, b: state.hardMode ? '#f87171' : 'rgba(125, 211, 252, 0.4)', txt: `MODE [H]: ${state.hardMode ? 'HARD (1.5×)' : 'NORMAL'}` },
+      { x: 486, fill: state.bossRush ? 'rgba(146, 64, 14, 0.82)' : null, b: state.bossRush ? '#facc15' : 'rgba(125, 211, 252, 0.4)', txt: `PLAY [B]: ${state.bossRush ? 'BOSS RUSH ⚡' : 'CAMPAIGN'}` }
     ];
     for (const o of opts) {
       const hov = inRect(uiMouse.x, uiMouse.y - TITLE_DY, o.x, 398, 210, 30);
