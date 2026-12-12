@@ -97,14 +97,14 @@
       position: absolute;
       bottom: calc(14px + env(safe-area-inset-bottom, 0px));
       left: calc(14px + env(safe-area-inset-left, 0px));
-      width: clamp(132px, 38vw, 172px);
-      height: clamp(132px, 38vw, 172px);
+      width: clamp(118px, 22vmin, 150px);
+      height: clamp(118px, 22vmin, 150px);
       pointer-events: auto;
       touch-action: none;
       border-radius: 50%;
-      background: radial-gradient(circle at 50% 42%, rgba(28, 64, 102, 0.55), rgba(6, 16, 32, 0.78));
-      border: 2px solid rgba(125, 211, 252, 0.38);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      background: radial-gradient(circle at 50% 42%, rgba(125, 211, 252, 0.10), rgba(6, 16, 32, 0.18));
+      border: 1.5px solid rgba(186, 230, 253, 0.28);
+      box-shadow: none;
       user-select: none;
     }
     .stick-arr {
@@ -114,7 +114,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      color: rgba(186, 230, 253, 0.42);
+      color: rgba(186, 230, 253, 0.32);
       font-weight: 800;
       font-size: 15px;
       pointer-events: none;
@@ -137,9 +137,9 @@
       border-radius: 50%;
       transform: translate(-50%, -50%);
       pointer-events: none;
-      background: radial-gradient(circle at 35% 30%, #d7f4ff, #4fa8d4 62%, #1a4a72);
-      border: 2px solid rgba(255, 255, 255, 0.55);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      background: radial-gradient(circle at 35% 30%, rgba(215, 244, 255, 0.42), rgba(79, 168, 212, 0.28) 62%, rgba(26, 74, 114, 0.22));
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28);
     }
 
     .action-pad {
@@ -157,10 +157,8 @@
       right: calc(14px + env(safe-area-inset-right, 0px));
       padding: 6px 14px;
       border-radius: 999px;
-      border: 1.5px solid rgba(125, 211, 252, 0.55);
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      border: 1.5px solid rgba(125, 211, 252, 0.35);
+      background: rgba(15, 23, 42, 0.32);
       color: #bae6fd;
       font-family: 'JetBrains Mono', monospace;
       font-weight: 800;
@@ -177,14 +175,12 @@
       box-shadow: 0 0 16px rgba(74, 222, 128, 0.5);
     }
     .act-btn {
-      width: 58px;
-      height: 58px;
+      width: 54px;
+      height: 54px;
       border-radius: 50%;
-      border: 2px solid rgba(251, 191, 36, 0.78);
-      background: radial-gradient(circle at 30% 30%, rgba(217, 119, 6, 0.72), rgba(120, 53, 15, 0.78));
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      color: #fef3c7;
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      background: radial-gradient(circle at 30% 30%, rgba(217, 119, 6, 0.32), rgba(120, 53, 15, 0.28));
+      color: rgba(254, 243, 199, 0.88);
       font-family: 'Rajdhani', sans-serif;
       font-weight: 800;
       font-size: 11px;
@@ -193,25 +189,98 @@
       align-items: center;
       justify-content: center;
       touch-action: none;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.3);
-      transition: transform 0.06s ease, filter 0.06s ease;
+      box-shadow: none;
+      transition: transform 0.06s ease, filter 0.06s ease, opacity 0.12s ease, border-color 0.12s ease;
+      opacity: 0.72;
     }
     .act-btn.shoot {
-      border-color: rgba(248, 113, 113, 0.85);
-      background: radial-gradient(circle at 30% 30%, rgba(220, 38, 38, 0.75), rgba(127, 29, 29, 0.82));
+      border-color: rgba(248, 113, 113, 0.48);
+      background: radial-gradient(circle at 30% 30%, rgba(220, 38, 38, 0.34), rgba(127, 29, 29, 0.28));
     }
     .act-btn.slash {
-      border-color: rgba(56, 189, 248, 0.85);
-      background: radial-gradient(circle at 30% 30%, rgba(2, 132, 199, 0.75), rgba(12, 74, 110, 0.82));
+      border-color: rgba(56, 189, 248, 0.48);
+      background: radial-gradient(circle at 30% 30%, rgba(2, 132, 199, 0.34), rgba(12, 74, 110, 0.28));
     }
     .act-btn.sakti {
-      border-color: rgba(192, 132, 252, 0.9);
-      background: radial-gradient(circle at 30% 30%, rgba(147, 51, 234, 0.78), rgba(88, 28, 135, 0.85));
+      border-color: rgba(192, 132, 252, 0.5);
+      background: radial-gradient(circle at 30% 30%, rgba(147, 51, 234, 0.34), rgba(88, 28, 135, 0.28));
     }
     .act-btn.active {
       transform: scale(0.9);
       filter: brightness(1.38);
-      box-shadow: 0 0 22px rgba(255, 255, 255, 0.55);
+      opacity: 1;
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+    }
+    #rotate-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+      padding: 28px 22px;
+      text-align: center;
+      background: rgba(2, 6, 17, 0.90);
+      color: #e2f1ff;
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+    @media (pointer: coarse) and (orientation: portrait) {
+      #rotate-overlay { display: flex; }
+    }
+    #rotate-overlay.dismissed { display: none !important; }
+    .rotate-phone {
+      width: 42px;
+      height: 70px;
+      border-radius: 10px;
+      border: 3px solid #7dd3fc;
+      background:
+        linear-gradient(180deg, rgba(186, 230, 253, 0.35), rgba(14, 116, 144, 0.2));
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.45);
+      position: relative;
+      animation: rotate-hint 1.8s ease-in-out infinite;
+    }
+    .rotate-phone::before {
+      content: '';
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      width: 10px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(224, 242, 254, 0.85);
+      transform: translateX(-50%);
+    }
+    .rotate-phone::after {
+      content: '';
+      position: absolute;
+      bottom: 7px;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(224, 242, 254, 0.7);
+      transform: translateX(-50%);
+    }
+    @keyframes rotate-hint {
+      0%, 28% { transform: rotate(0deg); }
+      52%, 100% { transform: rotate(90deg); }
+    }
+    #rotate-overlay h2 {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 800;
+      font-size: 28px;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+    }
+    #rotate-overlay p {
+      max-width: 280px;
+      font-size: 15px;
+      line-height: 1.35;
+      color: #7dd3fc;
+      font-weight: 700;
     }
   </style>
 </head>
@@ -234,6 +303,11 @@
         <div class="act-btn" id="btn-jump">JUMP</div>
       </div>
     </div>
+  </div>
+  <div id="rotate-overlay" aria-live="polite">
+    <div class="rotate-phone" aria-hidden="true"></div>
+    <h2>Rotate your device</h2>
+    <p>Frost Protocol plays best in landscape · tap to play anyway</p>
   </div>
 
 <script>
@@ -260,17 +334,34 @@
   window.addEventListener('resize', setupHiDPI);
   window.visualViewport?.addEventListener('resize', setupHiDPI);
 
+  function tryLandscapeLock() {
+    if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+  }
   function tryFullscreen() {
     const el = document.documentElement;
     const req = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (!req) return;
-    if (document.fullscreenElement || document.webkitFullscreenElement) return;
-    Promise.resolve(req.call(el)).then(() => {
-      if (screen.orientation && screen.orientation.lock) {
-        screen.orientation.lock('landscape').catch(() => {});
-      }
-    }).catch(() => {});
+    if (!req) { tryLandscapeLock(); return; }
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      tryLandscapeLock();
+      return;
+    }
+    Promise.resolve(req.call(el)).then(() => tryLandscapeLock()).catch(() => tryLandscapeLock());
   }
+
+  const rotateOverlay = document.getElementById('rotate-overlay');
+  rotateOverlay.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    rotateOverlay.classList.add('dismissed');
+    sfx.unlock();
+    tryFullscreen();
+  });
+  window.addEventListener('orientationchange', () => {
+    if (window.matchMedia('(orientation: landscape)').matches) {
+      rotateOverlay.classList.remove('dismissed');
+    }
+  });
 
   // =========================================================
   // HERO & STAGE METADATA
