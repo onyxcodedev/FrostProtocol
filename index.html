@@ -1167,10 +1167,15 @@
     x: Math.random() * W, y: Math.random() * 270, s: Math.random() * 2 + 0.8, tw: Math.random() * Math.PI * 2
   }));
 
-  const snowflakes = Array.from({ length: 150 }, () => ({
-    x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.5 + 0.8,
-    vy: Math.random() * 52 + 32, vx: -(Math.random() * 36 + 16), layer: Math.random() < 0.4 ? 0.55 : 1
-  }));
+  const snowflakes = Array.from({ length: 170 }, (_, i) => {
+    const layer = i % 10 < 4 ? 0.5 : i % 10 < 8 ? 0.85 : 1.3;
+    return {
+      x: Math.random() * W, y: Math.random() * H,
+      r: layer < 0.6 ? 1 + Math.random() * 0.8 : layer < 1 ? 1.5 + Math.random() * 0.9 : 2 + Math.random() * 1.1,
+      vy: Math.random() * 40 + 34, vx: -(Math.random() * 30 + 14), layer, ph: Math.random() * 6.28,
+      crystal: i < 14 && layer >= 0.85
+    };
+  });
 
   const windStreaks = Array.from({ length: 22 }, () => ({
     x: Math.random() * W, y: Math.random() * H, len: 55 + Math.random() * 90, spd: 620 + Math.random() * 320
@@ -1606,6 +1611,7 @@
     for (const s of snowflakes) {
       s.x += s.vx * s.layer * windBoost * dt;
       s.y += s.vy * s.layer * dt;
+      s.x += Math.sin(state.time * 1.4 + s.ph) * 9 * s.layer * dt;
       if (s.y > H) { s.y = -4; s.x = Math.random() * (W + 160); }
       if (s.x < -10) s.x = W + 10;
     }
@@ -1769,7 +1775,7 @@
       p.breathTimer = 1.6 + Math.random() * 0.8;
       particles.push({
         x: p.x + p.w / 2 + p.facing * 9, y: p.prone ? p.y + 28 : p.y + 10,
-        vx: p.facing * 24, vy: -18, size: 5, color: 'rgba(224,242,254,0.65)', life: 0.45, maxLife: 0.45, gravity: -15
+        vx: p.facing * 24, vy: -18, size: 5, soft: true, color: 'rgba(224,242,254,0.65)', life: 0.45, maxLife: 0.45, gravity: -15
       });
     }
 
@@ -1796,6 +1802,7 @@
         if (Math.random() < 0.35) addParticles(p.x + p.w / 2, p.y + p.h, '#a5f3fc', 1, 70, 2.5, 160);
       } else p.vx = moveDir * maxSpeed;
       p.walkAnim += dt * 11;
+      if (p.grounded && !p.onIce && Math.random() < 0.1) addParticles(p.x + p.w / 2 - p.facing * 6, p.y + p.h, '#e0f2fe', 1, 50, 2.6, 120);
     } else {
       p.vx *= p.onIce ? 0.94 : 0.68;
       if (p.onIce && Math.abs(p.vx) > 40 && Math.random() < 0.4) addParticles(p.x + p.w / 2, p.y + p.h, '#bae6fd', 1, 80, 2.5, 180);
@@ -1837,6 +1844,7 @@
 
     const prevBottom = p.y + p.h;
     p.y += p.vy * dt;
+    const wasG = p.grounded, landVy = p.vy;
     p.grounded = false; p.onIce = false;
 
     for (const pl of platforms) {
@@ -1845,6 +1853,7 @@
       if (p.x + p.w - 4 > pl.x && p.x + 4 < pl.x + pl.w) {
         if (p.vy >= 0 && prevBottom <= pl.y + 10 && p.y + p.h >= pl.y) {
           p.y = pl.y - p.h; p.vy = 0; p.grounded = true;
+          if (!wasG && landVy > 220) addParticles(p.x + p.w / 2, pl.y, '#f4faff', 6, 95, 3, 200);
           p.onIce = (pl.type === 'ice' || pl.type === 'thinice');
           if (pl.type === 'thinice' && !pl.cracking) pl.cracking = true;
         }
@@ -2520,8 +2529,10 @@
     drawParticles();
     ctx.restore();
 
+    drawFog();
     drawSnowOverlay();
     drawFrostVignette();
+    if (state.screen !== 'paused') drawScreenFrost();
 
     if (state.saktiFlash > 0) {
       const sg = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.65);
@@ -2618,6 +2629,8 @@
       ctx.arc(s.x, s.y, s.s * 0.65, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    drawAurora();
 
     // Atmospheric Crescent Moon (Stage 1 / Title / Stage 2)
     if (state.stage !== 3 || state.screen === 'title') {
@@ -2991,6 +3004,7 @@
       } else {
         brickWall(pl.x, pl.y, pl.w, pl.h, { rowH, bw: 32, cols: snowCols(), studCol: '#ffffff' });
       }
+      frostTrim(pl);
     }
   }
 
@@ -3612,6 +3626,7 @@
   function drawParticles() {
     for (const pt of particles) {
       ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      if (pt.soft) { ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size * (1 + (1 - pt.life / pt.maxLife) * 0.9), 0, Math.PI * 2); ctx.fill(); continue; }
       const s = Math.max(2, pt.size * 0.75);
       ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot || 0);
       ctx.fillStyle = pt.color; ctx.fillRect(-s, -s * 0.6, s * 2, s * 1.2);
@@ -3632,20 +3647,127 @@
     ctx.globalAlpha = 1;
   }
 
+  // ---- SNOW & FROST ATMOSPHERE ----
+  let fogSprite = null, frostImg = null, frostLv = 0.2;
+  function frostHash(n) { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); }
+
   function drawSnowOverlay() {
-    ctx.fillStyle = 'rgba(240, 249, 255, 0.78)';
-    for (const s of snowflakes) {
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-    }
-    if (state.windActive > 0) {
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.36)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (const ws of windStreaks) {
-        ctx.moveTo(ws.x, ws.y);
-        ctx.lineTo(ws.x + ws.len, ws.y - ws.len * 0.14);
+    for (let pass = 0; pass < 3; pass++) {
+      ctx.fillStyle = pass === 0 ? 'rgba(200, 228, 250, 0.45)' : pass === 1 ? 'rgba(240, 249, 255, 0.78)' : 'rgba(255, 255, 255, 0.5)';
+      for (const s of snowflakes) {
+        if (s.crystal || (s.layer < 0.6 ? 0 : s.layer < 1 ? 1 : 2) !== pass) continue;
+        ctx.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
       }
+    }
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.8)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (const s of snowflakes) {
+      if (!s.crystal) continue;
+      const r = s.r * 2.2, a0 = state.time * 0.8 + s.ph;
+      for (let k = 0; k < 3; k++) {
+        const a = a0 + k * Math.PI / 3;
+        ctx.moveTo(s.x - Math.cos(a) * r, s.y - Math.sin(a) * r); ctx.lineTo(s.x + Math.cos(a) * r, s.y + Math.sin(a) * r);
+      }
+    }
+    ctx.stroke();
+    if (state.windActive > 0) {
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.36)'; ctx.lineWidth = 2; ctx.beginPath();
+      for (const ws of windStreaks) { ctx.moveTo(ws.x, ws.y); ctx.lineTo(ws.x + ws.len, ws.y - ws.len * 0.14); }
       ctx.stroke();
+    }
+  }
+
+  function drawFog() {
+    if (!fogSprite) {
+      const c = document.createElement('canvas'); c.width = 260; c.height = 80;
+      const x = c.getContext('2d'); x.translate(130, 40); x.scale(1, 0.31);
+      const g = x.createRadialGradient(0, 0, 0, 0, 0, 130);
+      g.addColorStop(0, 'rgba(226, 243, 255, 0.9)'); g.addColorStop(1, 'rgba(226, 243, 255, 0)');
+      x.fillStyle = g; x.beginPath(); x.arc(0, 0, 130, 0, Math.PI * 2); x.fill();
+      fogSprite = c;
+    }
+    const base = state.windActive > 0 ? 0.3 : state.stage === 2 ? 0.22 : 0.17, span = W + 300;
+    for (let i = 0; i < 8; i++) {
+      const x = (((i * 157 - state.time * (7 + (i % 3) * 5)) % span) + span) % span - 150;
+      const y = 392 + (i % 4) * 15 + Math.sin(state.time * 0.5 + i) * 4;
+      ctx.globalAlpha = base * (0.6 + 0.4 * Math.sin(state.time * 0.35 + i * 1.7));
+      ctx.drawImage(fogSprite, x - 160, y - 50, 325, 100);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawScreenFrost() {
+    if (!frostImg) {
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d');
+      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const branch = (bx, by, ang, len, depth) => {
+        const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len;
+        x.lineWidth = Math.max(0.6, depth * 0.7); x.beginPath(); x.moveTo(bx, by); x.lineTo(ex, ey); x.stroke();
+        if (depth > 1) for (let k = 0; k < 3; k++) {
+          const t = 0.35 + k * 0.28, px = bx + (ex - bx) * t, py = by + (ey - by) * t;
+          for (const s of [-1, 1]) branch(px, py, ang + s * (0.7 + rnd() * 0.25), len * (0.34 + rnd() * 0.14), depth - 1);
+        }
+      };
+      for (const [cx, cy, sx, sy] of [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]]) {
+        x.save(); x.translate(cx, cy); x.scale(sx, sy);
+        const g = x.createRadialGradient(0, 0, 0, 0, 0, 210);
+        g.addColorStop(0, 'rgba(200, 232, 255, 0.34)'); g.addColorStop(1, 'rgba(200, 232, 255, 0)');
+        x.fillStyle = g; x.fillRect(0, 0, 230, 230);
+        x.strokeStyle = 'rgba(232, 246, 255, 0.7)';
+        for (let i = 0; i < 7; i++) branch(0, 0, (i + 0.5) / 7 * Math.PI / 2 + (rnd() - 0.5) * 0.15, 95 + rnd() * 90, 3);
+        x.restore();
+      }
+      frostImg = c;
+    }
+    const hpLow = player && player.hp <= 1 && state.screen === 'playing';
+    let target = 0.22 + (state.windActive > 0 ? 0.4 : 0) + (hpLow ? 0.2 : 0) + (state.stage === 3 ? 0.08 : 0);
+    if (state.screen === 'paused') target = 0.9;
+    frostLv += (target - frostLv) * 0.06;
+    ctx.globalAlpha = Math.min(1, frostLv); ctx.drawImage(frostImg, 0, 0, W, H); ctx.globalAlpha = 1;
+  }
+
+  function drawAurora() {
+    if (state.stage === 3 && state.screen !== 'title') return;
+    const cols = state.stage === 2 && state.screen !== 'title' ? [[96, 165, 250], [167, 139, 250], [45, 212, 191]] : [[74, 222, 128], [56, 189, 248], [45, 212, 191]];
+    for (let r = 0; r < 3; r++) {
+      const [cr, cg, cb] = cols[r], y0 = 70 + r * 34, amp = 22 + r * 6, ph = state.time * (0.25 + r * 0.08) + r * 2;
+      const g = ctx.createLinearGradient(0, y0 - amp, 0, y0 + amp + 80);
+      g.addColorStop(0, `rgba(${cr},${cg},${cb},0)`); g.addColorStop(0.35, `rgba(${cr},${cg},${cb},0.2)`); g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      ctx.fillStyle = g; ctx.beginPath();
+      for (let x = 0; x <= W; x += 24) { const y = y0 + Math.sin(x * 0.007 + ph) * amp + Math.sin(x * 0.019 + ph * 1.7) * 8; if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      for (let x = W; x >= 0; x -= 24) ctx.lineTo(x, y0 + 70 + Math.sin(x * 0.005 + ph * 0.8) * amp * 0.7);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  // Snow piles on top, icicles underneath, sweeping glints on ice
+  function frostTrim(pl) {
+    if (pl.type === 'bus' || pl.broken) return;
+    const x0 = Math.max(pl.x, state.camX - 40), x1 = Math.min(pl.x + pl.w, state.camX + W + 40);
+    const i0 = Math.floor((x0 - pl.x) / 34), i1 = Math.ceil((x1 - pl.x) / 34);
+    for (let i = i0; i < i1; i++) {
+      const gx = pl.x + 6 + i * 34, hv = frostHash(pl.x + i * 7.3);
+      if (gx + 16 > pl.x + pl.w) break;
+      if (pl.type !== 'ice' && pl.type !== 'thinice' && hv > 0.42) {
+        ctx.fillStyle = '#f6fbff'; ctx.fillRect(gx, pl.y - 4, 16, 4);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(gx + 3, pl.y - 8, 10, 4);
+        ctx.fillStyle = 'rgba(147, 187, 221, 0.55)'; ctx.fillRect(gx, pl.y - 1.5, 16, 1.5);
+      }
+      if (pl.h < 30 && hv < 0.6) {
+        const n = 1 + Math.floor(hv * 5), iy = pl.y + pl.h, ix = gx + 4;
+        ctx.fillStyle = 'rgba(205, 238, 252, 0.92)'; ctx.fillRect(ix, iy, 8, 5);
+        if (n > 1) ctx.fillRect(ix + 1.5, iy + 5, 5, 5);
+        if (n > 2) ctx.fillRect(ix + 3, iy + 10, 2.5, 5);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'; ctx.fillRect(ix, iy, 2, 5);
+        if (n > 2 && hv < 0.2) { const dy = (state.time * 34 + i * 17) % 34; ctx.fillStyle = `rgba(186, 230, 253, ${1 - dy / 34})`; ctx.fillRect(ix + 3, iy + 15 + dy, 2, 3); }
+      }
+    }
+    if (pl.type === 'ice' || pl.type === 'thinice') {
+      ctx.save(); ctx.beginPath(); ctx.rect(pl.x, pl.y, pl.w, pl.h); ctx.clip();
+      const px = pl.x + ((state.time * 70 + pl.x * 0.7) % (pl.w + 140)) - 70;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)'; ctx.beginPath();
+      ctx.moveTo(px, pl.y + pl.h); ctx.lineTo(px + 10, pl.y); ctx.lineTo(px + 22, pl.y); ctx.lineTo(px + 12, pl.y + pl.h); ctx.closePath(); ctx.fill();
+      ctx.restore();
     }
   }
 
@@ -4023,6 +4145,7 @@
 
   function drawPauseOverlay() {
     ctx.fillStyle = 'rgba(3, 8, 20, 0.78)'; ctx.fillRect(0, 0, W, H);
+    drawScreenFrost();
     drawGlassPanel(W / 2 - 200, H / 2 - 110, 400, 225, 16, 'rgba(11, 25, 48, 0.92)', 'rgba(4, 10, 22, 0.96)', '#38bdf8', 'rgba(56, 189, 248, 0.25)');
     drawCornerTicks(W / 2 - 200, H / 2 - 110, 400, 225, 10, '#facc15');
 
