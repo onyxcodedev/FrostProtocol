@@ -408,19 +408,24 @@
   window.visualViewport?.addEventListener('resize', setupHiDPI);
 
   function tryLandscapeLock() {
-    if (screen.orientation && screen.orientation.lock) {
-      screen.orientation.lock('landscape').catch(() => {});
-    }
+    try {
+      const lock = screen.orientation && screen.orientation.lock;
+      if (typeof lock !== 'function') return;
+      const result = lock.call(screen.orientation, 'landscape');
+      if (result && typeof result.catch === 'function') result.catch(() => {});
+    } catch {}
   }
   function tryFullscreen() {
-    const el = document.documentElement;
-    const req = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (!req) { tryLandscapeLock(); return; }
-    if (document.fullscreenElement || document.webkitFullscreenElement) {
-      tryLandscapeLock();
-      return;
-    }
-    Promise.resolve(req.call(el)).then(() => tryLandscapeLock()).catch(() => tryLandscapeLock());
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (typeof req !== 'function') return;
+      const result = req.call(el);
+      if (result && typeof result.then === 'function') {
+        result.then(() => tryLandscapeLock()).catch(() => {});
+      }
+    } catch {}
   }
 
   const touchHintEl = document.getElementById('touch-hint');
@@ -927,7 +932,8 @@
   window.addEventListener('keyup', e => handleKey(e, false));
 
   canvas.addEventListener('pointerdown', (ev) => {
-    canvas.focus(); sfx.unlock(); tryFullscreen();
+    canvas.focus(); sfx.unlock();
+    if (state.screen === 'playing' || state.screen === 'paused') tryFullscreen();
     const rect = canvas.getBoundingClientRect();
     const mx = ((ev.clientX - rect.left) / rect.width) * W;
     const my = ((ev.clientY - rect.top) / rect.height) * H;
@@ -1405,6 +1411,7 @@
 
   function startCampaign() {
     sfx.unlock();
+    tryFullscreen();
     resetKeys();
     state.score = 0; state.kills = 0; state.sliced = 0; state.dmgTaken = 0;
     state.comboCount = 0; state.comboTimer = 0; state.lastComboTier = 1;
