@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#020611" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Frost Protocol" />
   <title>Frost Protocol: Tanah Melayu — Remastered v4</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,6 +18,7 @@
     html, body {
       width: 100%;
       height: 100%;
+      height: 100dvh;
       background:
         radial-gradient(ellipse at 20% 15%, rgba(14, 116, 144, 0.28) 0%, transparent 55%),
         radial-gradient(ellipse at 80% 85%, rgba(250, 204, 21, 0.10) 0%, transparent 50%),
@@ -30,6 +36,7 @@
       max-width: 1180px;
       aspect-ratio: 16 / 9;
       max-height: 100vh;
+      max-height: 100dvh;
       box-shadow:
         0 30px 90px rgba(0, 0, 0, 0.78),
         0 0 60px rgba(56, 189, 248, 0.22),
@@ -38,6 +45,25 @@
       border-radius: 12px;
       overflow: hidden;
       background: #030914;
+    }
+    @media (pointer: coarse) {
+      html, body {
+        width: 100%;
+        height: 100dvh;
+        background: #020611;
+      }
+      #game-wrapper {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        aspect-ratio: auto;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      #game-wrapper::after { border-radius: 0; }
     }
     #game-wrapper::after {
       content: '';
@@ -69,51 +95,57 @@
     }
     .touch-pad {
       position: absolute;
-      bottom: 18px;
-      left: 18px;
-      width: 148px;
-      height: 148px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      left: calc(14px + env(safe-area-inset-left, 0px));
+      width: clamp(132px, 38vw, 172px);
+      height: clamp(132px, 38vw, 172px);
       pointer-events: auto;
       touch-action: none;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(15, 23, 42, 0.55) 0%, rgba(14, 116, 144, 0.18) 100%);
-      border: 1.5px solid rgba(125, 211, 252, 0.35);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 0 16px rgba(56, 189, 248, 0.12);
+      background: radial-gradient(circle at 50% 42%, rgba(28, 64, 102, 0.55), rgba(6, 16, 32, 0.78));
+      border: 2px solid rgba(125, 211, 252, 0.38);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      user-select: none;
     }
-    .dpad-btn {
+    .stick-arr {
       position: absolute;
-      width: 44px;
-      height: 44px;
-      background: linear-gradient(180deg, rgba(30, 58, 95, 0.72), rgba(15, 23, 42, 0.85));
-      border: 1.5px solid rgba(125, 211, 252, 0.5);
-      border-radius: 12px;
-      color: #bae6fd;
-      font-weight: 800;
-      font-size: 16px;
+      width: 28%;
+      height: 22%;
       display: flex;
       align-items: center;
       justify-content: center;
+      color: rgba(186, 230, 253, 0.42);
+      font-weight: 800;
+      font-size: 15px;
       pointer-events: none;
-      transition: transform 0.06s ease, background 0.08s ease;
+      transition: color 0.12s, text-shadow 0.12s;
     }
-    .dpad-btn.active {
-      background: linear-gradient(180deg, rgba(56, 189, 248, 0.9), rgba(2, 132, 199, 0.95));
+    .stick-arr[data-k="u"] { left: 36%; top: 7%; }
+    .stick-arr[data-k="d"] { left: 36%; bottom: 7%; }
+    .stick-arr[data-k="l"] { left: 7%; top: 39%; }
+    .stick-arr[data-k="r"] { right: 7%; top: 39%; }
+    .stick-arr.on {
       color: #ffffff;
-      border-color: #fef08a;
-      transform: scale(0.93);
-      box-shadow: 0 0 16px rgba(56, 189, 248, 0.7);
+      text-shadow: 0 0 10px rgba(125, 211, 252, 0.9);
     }
-    #btn-up    { left: 51px; top: 4px; }
-    #btn-down  { left: 51px; bottom: 4px; }
-    #btn-left  { left: 4px; top: 51px; }
-    #btn-right { right: 4px; top: 51px; }
+    #stick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 42%;
+      height: 42%;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      background: radial-gradient(circle at 35% 30%, #d7f4ff, #4fa8d4 62%, #1a4a72);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
 
     .action-pad {
       position: absolute;
-      bottom: 20px;
-      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      right: calc(12px + env(safe-area-inset-right, 0px));
       display: flex;
       gap: 10px;
       pointer-events: auto;
@@ -121,8 +153,8 @@
     }
     .auto-toggle {
       position: absolute;
-      bottom: 88px;
-      right: 18px;
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      right: calc(14px + env(safe-area-inset-right, 0px));
       padding: 6px 14px;
       border-radius: 999px;
       border: 1.5px solid rgba(125, 211, 252, 0.55);
@@ -187,11 +219,12 @@
   <div id="game-wrapper">
     <canvas id="game" width="960" height="540" tabindex="0" role="application" aria-label="Frost Protocol: Tanah Melayu game canvas. Press V for controls."></canvas>
     <div id="touch-controls">
-      <div class="touch-pad" id="dpad-zone">
-        <div class="dpad-btn" id="btn-up">▲</div>
-        <div class="dpad-btn" id="btn-down">▼</div>
-        <div class="dpad-btn" id="btn-left">◀</div>
-        <div class="dpad-btn" id="btn-right">▶</div>
+      <div class="touch-pad" id="dpad-zone" role="application" aria-label="Move stick">
+        <span class="stick-arr" data-k="u" aria-hidden="true">▲</span>
+        <span class="stick-arr" data-k="l" aria-hidden="true">◀</span>
+        <span class="stick-arr" data-k="r" aria-hidden="true">▶</span>
+        <span class="stick-arr" data-k="d" aria-hidden="true">▼</span>
+        <div class="stick-knob" id="stick-knob"></div>
       </div>
       <div class="auto-toggle" id="btn-auto">AUTO: OFF</div>
       <div class="action-pad">
@@ -225,6 +258,19 @@
   }
   setupHiDPI();
   window.addEventListener('resize', setupHiDPI);
+  window.visualViewport?.addEventListener('resize', setupHiDPI);
+
+  function tryFullscreen() {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    Promise.resolve(req.call(el)).then(() => {
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    }).catch(() => {});
+  }
 
   // =========================================================
   // HERO & STAGE METADATA
@@ -523,7 +569,10 @@
 
   function resetKeys() {
     for (const k in keys) keys[k] = false;
-    document.querySelectorAll('.dpad-btn, .act-btn').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.stick-arr').forEach(el => el.classList.remove('on'));
+    document.querySelectorAll('.act-btn').forEach(el => el.classList.remove('active'));
+    const knob = document.getElementById('stick-knob');
+    if (knob) knob.style.transform = 'translate(-50%, -50%)';
   }
 
   function toggleAutoFire() {
@@ -686,7 +735,7 @@
   window.addEventListener('keyup', e => handleKey(e, false));
 
   canvas.addEventListener('pointerdown', (ev) => {
-    canvas.focus(); sfx.unlock();
+    canvas.focus(); sfx.unlock(); tryFullscreen();
     const rect = canvas.getBoundingClientRect();
     const mx = ((ev.clientX - rect.left) / rect.width) * W;
     const my = ((ev.clientY - rect.top) / rect.height) * H;
@@ -730,42 +779,85 @@
     }
   });
 
-  // Slide-friendly 8-way touch D-pad
   const dpadZone = document.getElementById('dpad-zone');
-  const dpadBtns = {
-    up: document.getElementById('btn-up'),
-    down: document.getElementById('btn-down'),
-    left: document.getElementById('btn-left'),
-    right: document.getElementById('btn-right')
+  const stickKnob = document.getElementById('stick-knob');
+  const stickArr = {
+    u: dpadZone.querySelector('.stick-arr[data-k="u"]'),
+    d: dpadZone.querySelector('.stick-arr[data-k="d"]'),
+    l: dpadZone.querySelector('.stick-arr[data-k="l"]'),
+    r: dpadZone.querySelector('.stick-arr[data-k="r"]')
   };
-  function updateDpadFromTouch(e) {
-    e.preventDefault();
-    sfx.unlock();
-    if (!e.targetTouches || e.targetTouches.length === 0) {
+  let stickPtr = null;
+
+  function setStickArrows(activeKey) {
+    stickArr.u.classList.toggle('on', activeKey === 'u');
+    stickArr.d.classList.toggle('on', activeKey === 'd');
+    stickArr.l.classList.toggle('on', activeKey === 'l');
+    stickArr.r.classList.toggle('on', activeKey === 'r');
+  }
+
+  function syncStick(x, y) {
+    const rect = dpadZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = x - cx;
+    const dy = y - cy;
+    const dist = Math.hypot(dx, dy);
+    const maxTravel = rect.width * 0.28;
+    let kx = dx, ky = dy;
+    if (dist > maxTravel && dist > 0) {
+      kx = dx / dist * maxTravel;
+      ky = dy / dist * maxTravel;
+    }
+    stickKnob.style.transform = `translate(calc(-50% + ${kx.toFixed(1)}px), calc(-50% + ${ky.toFixed(1)}px))`;
+
+    const dead = rect.width * 0.14;
+    if (dist < dead) {
       keys.left = keys.right = keys.up = keys.down = false;
-      Object.values(dpadBtns).forEach(el => el.classList.remove('active'));
+      setStickArrows(null);
       return;
     }
-    const rect = dpadZone.getBoundingClientRect();
-    const t = e.targetTouches[0];
-    const dx = t.clientX - (rect.left + rect.width / 2);
-    const dy = t.clientY - (rect.top + rect.height / 2);
-    const dead = 14;
-    keys.left = dx < -dead;
-    keys.right = dx > dead;
-    keys.up = dy < -dead;
-    keys.down = dy > dead;
-    dpadBtns.left.classList.toggle('active', keys.left);
-    dpadBtns.right.classList.toggle('active', keys.right);
-    dpadBtns.up.classList.toggle('active', keys.up);
-    dpadBtns.down.classList.toggle('active', keys.down);
-  }
-  dpadZone.addEventListener('touchstart', updateDpadFromTouch, { passive: false });
-  dpadZone.addEventListener('touchmove', updateDpadFromTouch, { passive: false });
-  dpadZone.addEventListener('touchend', updateDpadFromTouch, { passive: false });
-  dpadZone.addEventListener('touchcancel', updateDpadFromTouch, { passive: false });
 
-  autoTouchBtn.addEventListener('touchstart', e => { e.preventDefault(); sfx.unlock(); toggleAutoFire(); }, { passive: false });
+    keys.left = dx < -dead * 0.55;
+    keys.right = dx > dead * 0.55;
+    keys.up = dy < -dead * 0.55;
+    keys.down = dy > dead * 0.55;
+
+    const a = Math.atan2(dy, dx);
+    let nearest = 'l';
+    if (a >= -Math.PI * 0.25 && a < Math.PI * 0.25) nearest = 'r';
+    else if (a >= Math.PI * 0.25 && a < Math.PI * 0.75) nearest = 'd';
+    else if (a >= -Math.PI * 0.75 && a < -Math.PI * 0.25) nearest = 'u';
+    setStickArrows(nearest);
+  }
+
+  function endStick() {
+    stickPtr = null;
+    stickKnob.style.transform = 'translate(-50%, -50%)';
+    keys.left = keys.right = keys.up = keys.down = false;
+    setStickArrows(null);
+  }
+
+  dpadZone.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    sfx.unlock();
+    tryFullscreen();
+    stickPtr = e.pointerId;
+    dpadZone.setPointerCapture(e.pointerId);
+    syncStick(e.clientX, e.clientY);
+  });
+  dpadZone.addEventListener('pointermove', (e) => {
+    if (stickPtr === e.pointerId) syncStick(e.clientX, e.clientY);
+  });
+  dpadZone.addEventListener('pointerup', (e) => {
+    if (stickPtr === e.pointerId) endStick();
+  });
+  dpadZone.addEventListener('pointercancel', (e) => {
+    if (stickPtr === e.pointerId) endStick();
+  });
+
+  autoTouchBtn.addEventListener('touchstart', e => { e.preventDefault(); sfx.unlock(); tryFullscreen(); toggleAutoFire(); }, { passive: false });
 
   function bindTouch(id, keyName, justKey = null) {
     const el = document.getElementById(id);
