@@ -944,16 +944,24 @@
 
     if (state.screen === 'title') {
       if (mx >= W - 150 && mx <= W - 24 && my >= 12 && my <= 38) { state.showControls = true; sfx.play('hit'); return; }
+      const CARD_W = 232, CARD_H = 232, CARD_Y = 150, CARD_X0 = 116, CARD_STEP = 248;
       for (let i = 0; i < 3; i++) {
-        const cx = 116 + i * 248;
-        if (mx >= cx && mx <= cx + 232 && my >= 146 && my <= 382) { state.selectedHero = i; sfx.play('hit'); return; }
+        const cx = CARD_X0 + i * CARD_STEP;
+        if (mx >= cx && mx <= cx + CARD_W && my >= CARD_Y - 8 && my <= CARD_Y + CARD_H + 8) {
+          state.selectedHero = i;
+          sfx.play('hit');
+          return;
+        }
       }
       if (my >= 398 && my <= 428) {
         if (mx >= 153 && mx <= 363) { state.hardMode = !state.hardMode; sfx.play('hit'); return; }
         if (mx >= 375 && mx <= 585) { state.bossRush = !state.bossRush; sfx.play('hit'); return; }
         if (mx >= 597 && mx <= 807) { sfx.previewTrack = (sfx.previewTrack + 1) % 5; sfx.play('hit'); return; }
       }
-      startCampaign();
+      if (mx >= W / 2 - 150 && mx <= W / 2 + 150 && my >= 446 && my <= 486) {
+        startCampaign();
+      }
+      return;
     } else if (state.screen === 'paused') {
       if (mx >= W / 2 - 110 && mx <= W / 2 + 110 && my >= 278 && my <= 314) { state.showControls = true; sfx.play('hit'); }
       else if (mx >= W / 2 - 110 && mx <= W / 2 + 110 && my >= 326 && my <= 364) { resetKeys(); state.screen = 'title'; }
