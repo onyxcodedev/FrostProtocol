@@ -671,7 +671,6 @@
     document.querySelectorAll('.act-btn').forEach(el => el.classList.remove('active'));
     const knob = document.getElementById('stick-knob');
     if (knob) knob.style.transform = 'translate(-50%, -50%)';
-    stickJumpHeld = false;
   }
 
   function toggleAutoFire() {
@@ -887,25 +886,12 @@
     r: dpadZone.querySelector('.stick-arr[data-k="r"]')
   };
   let stickPtr = null;
-  let stickJumpHeld = false;
 
   function setStickArrows(activeKey) {
     stickArr.u.classList.toggle('on', activeKey === 'u');
     stickArr.d.classList.toggle('on', activeKey === 'd');
     stickArr.l.classList.toggle('on', activeKey === 'l');
     stickArr.r.classList.toggle('on', activeKey === 'r');
-  }
-
-  function setStickJump(wantUp) {
-    if (wantUp && !stickJumpHeld) {
-      stickJumpHeld = true;
-      keys.jumpJustPressed = true;
-      keys.jump = true;
-    } else if (!wantUp && stickJumpHeld) {
-      stickJumpHeld = false;
-      const jumpBtn = document.getElementById('btn-jump');
-      if (!jumpBtn || !jumpBtn.classList.contains('active')) keys.jump = false;
-    }
   }
 
   function syncStick(x, y) {
@@ -926,7 +912,6 @@
     const dead = Math.max(12, rect.width * 0.10);
     if (dist < dead) {
       keys.left = keys.right = keys.up = keys.down = false;
-      setStickJump(false);
       setStickArrows(null);
       return;
     }
@@ -935,7 +920,6 @@
     keys.right = dx > dead * 0.45;
     keys.up = dy < -dead * 0.45;
     keys.down = dy > dead * 0.45;
-    setStickJump(keys.up);
 
     const a = Math.atan2(dy, dx);
     let nearest = 'l';
@@ -949,7 +933,6 @@
     stickPtr = null;
     stickKnob.style.transform = 'translate(-50%, -50%)';
     keys.left = keys.right = keys.up = keys.down = false;
-    setStickJump(false);
     setStickArrows(null);
   }
 
