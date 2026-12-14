@@ -2679,6 +2679,7 @@
     );
     if (state.showControls) drawControlsOverlay();
     ctx.restore();
+    drawVersionMark();
 
     // Update cursor feel on interactive menus
     if (state.showControls || state.screen === 'title' || state.screen === 'paused' || state.screen === 'gameover' || state.screen === 'victory' || state.screen === 'stageclear') {
@@ -4138,6 +4139,16 @@
   // =========================================================
   // REMASTERED TITLE SCREEN
   // =========================================================
+  function drawVersionMark() {
+    if (state.screen === 'cutscene' || endCut.active) return;
+    ctx.save();
+    ctx.textAlign = 'right';
+    ctx.fillStyle = state.screen === 'title' ? 'rgba(186, 230, 253, 0.55)' : 'rgba(186, 230, 253, 0.28)';
+    ctx.font = '800 10px "JetBrains Mono", monospace';
+    ctx.fillText('v2.0', W - 14, H - 12);
+    ctx.restore();
+  }
+
   function drawTitleScreen() {
     // Soft frost veil so the parallax backdrop shows through
     const ov = ctx.createLinearGradient(0, 0, 0, H);
