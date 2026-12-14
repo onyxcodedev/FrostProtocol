@@ -10,11 +10,10 @@ Raja Beku has iced over Tanah Melayu. Pick a legend, fight through three stages,
 
 ## Heroes
 
-| Hero | Style |
-| --- | --- |
-| **Hang Tuah** | Keris — reflects bullets |
-| **Puteri Ledang** | Angin — double jump, heal sakti |
-| **Badang** | Perkasa — tank, high damage |
+| Hang Tuah | Puteri Ledang | Badang |
+| :---: | :---: | :---: |
+| <img src="hero_card_0.jpg" alt="Hang Tuah" width="220" /> | <img src="hero_card_1.jpg" alt="Puteri Ledang" width="220" /> | <img src="hero_card_2.jpg" alt="Badang" width="220" /> |
+| Keris — reflects bullets | Angin — double jump, heal sakti | Perkasa — tank, high damage |
 
 ## Campaign
 
